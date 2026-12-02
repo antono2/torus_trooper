@@ -1,3 +1,5 @@
+// Exercise the Windows dependency cache against temporary local Git repositories.
+// Failed clones must clean up staging, while modified checkouts must survive reuse attempts.
 module windowsdeps
 
 import os

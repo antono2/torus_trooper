@@ -94,8 +94,15 @@ fn test_zip_preserves_executability_and_preflights_types_and_paths() ! {
 	os.write_file_array(path, symlink)!
 	expect_refusal(path, os.join_path(work, 'bad-link'), 'Archive symlink')!
 	mut traversal := bytes.clone()
-	for index, octet in '../outside!!'.bytes() {
+	// Keep both ZIP names consistent so szip reaches our unsafe-path preflight.
+	local_header := int(binary.little_endian_u32_at(traversal, second + 42))
+	assert binary.little_endian_u32_at(traversal, local_header) == 0x04034b50
+	unsafe_name := '../outside!!'
+	assert unsafe_name.len == int(binary.little_endian_u16_at(traversal, second + 28))
+	assert unsafe_name.len == int(binary.little_endian_u16_at(traversal, local_header + 26))
+	for index, octet in unsafe_name.bytes() {
 		traversal[second + zip_central_size + index] = octet
+		traversal[local_header + 30 + index] = octet
 	}
 	os.write_file_array(path, traversal)!
 	expect_refusal(path, os.join_path(work, 'bad-path'), 'Unsafe archive path')!

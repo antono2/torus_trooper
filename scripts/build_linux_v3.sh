@@ -14,11 +14,11 @@ if command -v v >/dev/null 2>&1; then
     exec v run "$project_dir/scripts/build_linux_v3.vsh"
 fi
 
-bootstrap_version=0.5.2
+bootstrap_version=0.5.3
 case $(uname -m) in
-    x86_64) asset=v_linux.zip; checksum=86caf9e70c3342d48ef19eb4f6c47b709f18c90ae86255520d5c29df6b482e23 ;;
-    aarch64) asset=v_linux_arm64.zip; checksum=7e102f0ecc722bc59fea83ab1c99ae49c2f7be8f30abee9443220e452a439ed3 ;;
-    *) echo 'Install V 0.5.2 or newer and add v to PATH.' >&2; exit 1 ;;
+    x86_64) asset=v_linux.zip; checksum=e4af4b5a14bba7c070e1a0fdf504b28e96ed9a040a7c6ffdbe7d4c9fed7501e7 ;;
+    aarch64) asset=v_linux_arm64.zip; checksum=049c967fbac0e8e350480453cda380f1ef2ae43ace96a9c5fbb80f4509e96f5d ;;
+    *) echo 'Install V and add v to PATH to continue on this architecture.' >&2; exit 1 ;;
 esac
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/torus-trooper-v3"
 bootstrap="$cache/bootstrap-$bootstrap_version-${asset%.zip}"

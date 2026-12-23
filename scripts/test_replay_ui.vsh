@@ -294,8 +294,13 @@ fn (mut window TestWindow) check_library() ! {
 	window.press('Return')!
 	window.wait_for_title(['  |  TIME '])!
 	window.screenshot('replay-playback')!
-	window.press('Escape')!
-	window.wait_for_title(['  |  START LEVEL '])!
+	// Playback polls Escape. Hold it until the title confirms the game saw it.
+	window.xdo('keydown', 'Escape')!
+	window.wait_for_title(['  |  START LEVEL ']) or {
+		window.xdo('keyup', 'Escape') or {}
+		return err
+	}
+	window.xdo('keyup', 'Escape')!
 	window.screenshot('back-to-library')!
 	window.press('Delete')!
 	window.press('y')!

@@ -189,12 +189,36 @@ fn (window TestWindow) check_export() !string {
 	return path
 }
 
-fn (window TestWindow) check_import() ! {
+fn (window TestWindow) check_import() !PlayerData {
 	data := window.player_data()!
 	require(data.replays.len == 2 && data.replays[0] == data.replays[1],
 		'Import did not exactly duplicate the exported recording')!
 	require(data.high_scores.len > 0 && data.high_scores[0] == data.replays[0].score,
 		'Import changed the saved best score')!
+	return data
+}
+
+fn (mut window TestWindow) wait_for_removal(imported PlayerData) ! {
+	// Buffered window title updates can arrive before the game handles confirmation.
+	// The saved replay list is the acknowledgement that the deletion completed.
+	deadline := time.sys_mono_now() + frame_timeout
+	mut last_observation := 'both copies were still saved'
+	for time.sys_mono_now() < deadline {
+		window.game_running()!
+		if data := window.player_data() {
+			if data.replays != imported.replays {
+				require(data.replays == imported.replays[..1],
+					'Deleting an imported replay did not preserve one unchanged copy')!
+				require(data.high_scores == imported.high_scores, 'Deletion changed the high scores')!
+				return
+			}
+			last_observation = 'both copies were still saved'
+		} else {
+			last_observation = 'could not read player data: ${err.msg()}'
+		}
+		time.sleep(poll_interval)
+	}
+	return error('Timed out waiting for replay deletion: ${last_observation}')
 }
 
 fn first_event(log string, prefix string) !string {
@@ -254,7 +278,7 @@ fn (mut window TestWindow) check_library() ! {
 	window.xdo('type', '--delay', '30', path)!
 	window.press('Return')!
 	window.screenshot('imported-replay')!
-	window.check_import()!
+	imported := window.check_import()!
 	window.press('s')!
 	window.press('Return')!
 	time.sleep(time.second)
@@ -264,8 +288,7 @@ fn (mut window TestWindow) check_library() ! {
 	window.screenshot('back-to-library')!
 	window.press('Delete')!
 	window.press('y')!
-	require(window.player_data()!.replays.len == 1,
-		'Deleting an imported replay did not preserve one copy')!
+	window.wait_for_removal(imported)!
 	window.press('Escape')!
 	window.game_running()!
 }

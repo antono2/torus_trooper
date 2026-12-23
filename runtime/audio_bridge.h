@@ -3,7 +3,7 @@
 #ifndef TT_AUDIO_BRIDGE_H
 #define TT_AUDIO_BRIDGE_H
 
-/* Thin C ownership layer around vendored miniaudio 0.11.25. */
+/* Thin C ownership layer around vendored miniaudio 0.11.26. */
 #if defined(_WIN32) && defined(TT_TINYC) && !defined(INITGUID)
 #define INITGUID
 #endif

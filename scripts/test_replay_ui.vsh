@@ -150,18 +150,18 @@ fn (mut window TestWindow) start_run(count int, timeout time.Duration) ! {
 	window.xdo('keyup', 'Return')!
 }
 
-fn (mut window TestWindow) wait_for_progress() ! {
-	// A clock change proves that gameplay ticked before the suspend recording.
+fn (mut window TestWindow) wait_for_title(fragments []string) ! {
 	deadline := time.sys_mono_now() + frame_timeout
+	mut title := ''
 	for time.sys_mono_now() < deadline {
 		window.game_running()!
-		title := window.xdo('getwindowname', window.id)!
-		if title.contains('TIME 1:') || title.contains('TIME 0:') {
+		title = window.xdo('getwindowname', window.id)!
+		if fragments.any(title.contains(it)) {
 			return
 		}
 		time.sleep(poll_interval)
 	}
-	return error('No game time elapsed before suspension')
+	return error('Timed out waiting for window title matching ${fragments}. Last title: ${title}')
 }
 
 fn (window TestWindow) screenshot(name string) ! {
@@ -176,49 +176,51 @@ fn (window TestWindow) player_data() !PlayerData {
 	return json2.decode[PlayerData](os.read_file(os.join_path(window.work, 'player.json'))!)!
 }
 
-fn (window TestWindow) check_export() !string {
-	data := window.player_data()!
-	require(data.replays.len == 1 && data.replays[0].name == replay_name,
-		'The replay library did not save the renamed recording')!
-	dir := os.join_path(window.work, 'replays')
-	files := os.ls(dir)!.filter(it.ends_with('.ttr'))
-	require(files.len == 1, 'Expected one exported replay, found ${files}')!
-	path := os.join_path(dir, files[0])
-	exported := json2.decode[ExportedReplay](os.read_file(path)!)!
-	require(exported.replay.inputs == data.replays[0].inputs, 'Export changed the recorded inputs')!
-	return path
-}
-
-fn (window TestWindow) check_import() !PlayerData {
-	data := window.player_data()!
-	require(data.replays.len == 2 && data.replays[0] == data.replays[1],
-		'Import did not exactly duplicate the exported recording')!
-	require(data.high_scores.len > 0 && data.high_scores[0] == data.replays[0].score,
-		'Import changed the saved best score')!
-	return data
-}
-
-fn (mut window TestWindow) wait_for_removal(imported PlayerData) ! {
-	// Buffered window title updates can arrive before the game handles confirmation.
-	// The saved replay list is the acknowledgement that the deletion completed.
+fn (mut window TestWindow) wait_for_saved_replays(before PlayerData, expected []ReplayRecord, operation string) !PlayerData {
+	// Buffered X11 title updates can arrive before the game handles an input.
+	// A changed save acknowledges the operation even when the frame observer is behind.
 	deadline := time.sys_mono_now() + frame_timeout
-	mut last_observation := 'both copies were still saved'
+	mut last_observation := 'the saved replay list was unchanged'
 	for time.sys_mono_now() < deadline {
 		window.game_running()!
 		if data := window.player_data() {
-			if data.replays != imported.replays {
-				require(data.replays == imported.replays[..1],
-					'Deleting an imported replay did not preserve one unchanged copy')!
-				require(data.high_scores == imported.high_scores, 'Deletion changed the high scores')!
-				return
+			require(data.high_scores == before.high_scores, 'Replay ${operation} changed the high scores')!
+			if data.replays != before.replays {
+				require(data.replays == expected,
+					'Replay ${operation} saved unexpected recordings (expected ${expected.len}, found ${data.replays.len})')!
+				return data
 			}
-			last_observation = 'both copies were still saved'
+			last_observation = 'the saved replay list was unchanged'
 		} else {
 			last_observation = 'could not read player data: ${err.msg()}'
 		}
 		time.sleep(poll_interval)
 	}
-	return error('Timed out waiting for replay deletion: ${last_observation}')
+	return error('Timed out waiting for replay ${operation}: ${last_observation}')
+}
+
+fn (mut window TestWindow) wait_for_export(expected ReplayRecord) !string {
+	directory := os.join_path(window.work, 'replays')
+	deadline := time.sys_mono_now() + frame_timeout
+	mut last_observation := 'no .ttr file was saved'
+	for time.sys_mono_now() < deadline {
+		window.game_running()!
+		if os.is_dir(directory) {
+			files := os.ls(directory)!.filter(it.ends_with('.ttr'))
+			require(files.len <= 1, 'Expected one exported replay, found ${files}')!
+			if files.len == 1 {
+				path := os.join_path(directory, files[0])
+				if exported := json2.decode[ExportedReplay](os.read_file(path)!) {
+					require(exported.replay == expected, 'Export changed the saved replay')!
+					return path
+				} else {
+					last_observation = 'could not read the exported replay: ${err.msg()}'
+				}
+			}
+		}
+		time.sleep(poll_interval)
+	}
+	return error('Timed out waiting for replay export: ${last_observation}')
 }
 
 fn first_event(log string, prefix string) !string {
@@ -233,8 +235,10 @@ fn first_event(log string, prefix string) !string {
 fn (mut window TestWindow) check_resume() ! {
 	time.sleep(3 * time.second) // Let the startup title fade reach its interactive frame.
 	window.start_run(1, 10 * time.second)!
-	window.wait_for_progress()!
+	// A clock change proves that gameplay ticked before the suspend recording.
+	window.wait_for_title(['TIME 1:', 'TIME 0:'])!
 	window.press('Escape')!
+	window.wait_for_event(suspend_event, 1, frame_timeout)!
 	window.screenshot('suspended-start-menu')!
 	for _ in 0 .. settings_menu_offset {
 		window.press('Down')!
@@ -243,9 +247,9 @@ fn (mut window TestWindow) check_resume() ! {
 	window.press('Return')!
 	window.screenshot('selected-setting')!
 	window.press('Escape')!
-	require(window.log.contains('Settings closed.'), 'Escape did not close nested settings')!
+	window.wait_for_event('Settings closed.', 1, frame_timeout)!
 	window.press('Escape')!
-	window.collect_game()
+	window.wait_for_event(resume_event, 1, frame_timeout)!
 	suspended := first_event(window.log, suspend_event)!
 	resumed := first_event(window.log, resume_event)!
 	require(suspended == resumed && window.log.count(start_event) == 1,
@@ -263,32 +267,39 @@ fn (mut window TestWindow) check_library() ! {
 	window.screenshot('title-screen')!
 	window.press('Return')!
 	window.screenshot('replay-library')!
+	original := window.player_data()!
+	require(original.replays.len == 1, 'Expected one recording before renaming')!
+	recording := original.replays[0]
+	require(original.high_scores.len > 0 && original.high_scores[0] == recording.score,
+		'The saved recording did not match the best score')!
+	renamed_replay := ReplayRecord{ ...recording, name: replay_name }
 	window.press('r')!
 	window.press('ctrl+a')!
 	window.xdo('type', '--delay', '80', replay_name)!
 	window.press('Return')!
+	renamed := window.wait_for_saved_replays(original, [renamed_replay], 'rename')!
 	window.screenshot('replay-library')!
 	window.press('e')!
 	window.press('Return')!
-	path := window.check_export()!
+	path := window.wait_for_export(renamed_replay)!
 	window.press('i')!
 	window.screenshot('file-browser')!
 	window.press('p')!
 	window.press('ctrl+a')!
 	window.xdo('type', '--delay', '30', path)!
 	window.press('Return')!
+	imported := window.wait_for_saved_replays(renamed, [renamed_replay, renamed_replay], 'import')!
 	window.screenshot('imported-replay')!
-	imported := window.check_import()!
 	window.press('s')!
 	window.press('Return')!
-	time.sleep(time.second)
+	window.wait_for_title(['  |  TIME '])!
 	window.screenshot('replay-playback')!
 	window.press('Escape')!
-	window.game_running()!
+	window.wait_for_title(['  |  START LEVEL '])!
 	window.screenshot('back-to-library')!
 	window.press('Delete')!
 	window.press('y')!
-	window.wait_for_removal(imported)!
+	window.wait_for_saved_replays(imported, [renamed_replay], 'deletion')!
 	window.press('Escape')!
 	window.game_running()!
 }

@@ -66,24 +66,16 @@ sh scripts/build_linux_v3.sh
 ./torus_trooper
 ```
 
-If V is on PATH, run `v run scripts/build_linux_v3.vsh` directly. On a clean
-machine, the shell wrapper uses `curl`, `unzip` and `sha256sum` to install a
-checksum-pinned bootstrap compiler into the cache. The V setup builds the
-tested upstream compiler and fetches the matching modules and Vulkan headers.
-Later builds reuse that cache.
-
-The default cache is `${XDG_CACHE_HOME:-$HOME/.cache}/torus-trooper-v3/<manifest-hash>`;
-`TT_V3_TOOLCHAIN_DIR` overrides it. To use the same toolchain for the direct
-build and test commands below, configure the current shell:
+The setup uses V from PATH and caches the matching modules and Vulkan headers.
+If your V version cannot build the game, you can update an upstream installation
+with `v up` or build with the tested compiler in one command:
 
 ```sh
-tt_compatibility_key=$(sha256sum compatibility.json | cut -c1-12)
-tt_toolchain=${TT_V3_TOOLCHAIN_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/torus-trooper-v3/$tt_compatibility_key}
-export PATH="$tt_toolchain/v:$PATH"
-export VMODULES="$tt_toolchain/modules-$(git hash-object v.mod)"
-export VULKAN_SDK="$tt_toolchain/Vulkan-Headers"
-export V_MACOS_V3_NO_FALLBACK=1
+sh scripts/build_linux_v3.sh --tested-v
 ```
+
+Setup also selects the tested compiler automatically when V is missing. Both
+cases use `curl`, `unzip` and `sha256sum` to verify and cache the bootstrap tool.
 
 ### Windows
 
@@ -95,12 +87,14 @@ powershell -ExecutionPolicy Bypass -File scripts\setup_windows.ps1
 .\torus_trooper.exe
 ```
 
-The helper downloads checksum-verified MinGW Clang and Ninja, builds the tested
-V3 compiler, checks out the release-pinned V modules and builds static GLFW.
-It keeps these in a versioned cache under `%LOCALAPPDATA%\antono2\torus-trooper`
-and prepares matching Vulkan/Volk headers in an isolated SDK layout. Existing V
-compilers, module directories and SDK headers are not changed. Cached checkouts
-with local changes or mismatched revisions are rejected rather than reset.
+The helper uses V from PATH and caches checksum-verified MinGW Clang and Ninja,
+release-pinned V modules, static GLFW, and matching Vulkan/Volk headers. It
+selects the tested compiler automatically when V is missing. If your installed
+V is incompatible, update it with `v up` or use the tested compiler:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup_windows.ps1 -TestedV
+```
 
 Use `-Check` to check installed prerequisites without downloads, `-PrepareOnly`
 to prepare the toolchain without compiling the game, or `-CacheDirectory 'D:\Torus tools'`

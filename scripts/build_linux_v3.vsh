@@ -1,4 +1,4 @@
-// Build the pinned Linux toolchain and game inside a reusable per-manifest cache.
+// Build Torus Trooper with the invoking V or the cached tested compiler on Linux.
 import compatpins
 import crypto.sha256
 import os
@@ -62,7 +62,21 @@ fn verify_volk() ! {
 	}
 }
 
-fn build(root string) ! {
+fn tested_compiler(toolchain string, pins map[string]string) !string {
+	compiler_dir := os.join_path(toolchain, 'v')
+	clone_pinned('https://github.com/vlang/v.git', pins['v'], compiler_dir)!
+	clone_pinned('https://github.com/vlang/vc.git', pins['vc'], os.join_path(compiler_dir, 'vc'))!
+	clone_pinned('https://github.com/vlang/tccbin.git', pins['tcc'] or {
+		return error('Missing Linux TCC pin')
+	}, os.join_path(compiler_dir, 'thirdparty', 'tcc'))!
+	compiler := os.join_path(compiler_dir, 'v')
+	if !os.is_executable(compiler) {
+		run(['make', '-C', compiler_dir, 'local=1'])!
+	}
+	return compiler
+}
+
+fn build(root string, use_tested_v bool) ! {
 	// V sets VEXE when launching a script. V's Makefile uses it as its output path.
 	os.unsetenv('VEXE')
 	os.setenv('V_C_ERROR_BUG_REPORT_DISABLED', '1', true)
@@ -75,7 +89,6 @@ fn build(root string) ! {
 	toolchain := os.abs_path(os.getenv_opt('TT_V3_TOOLCHAIN_DIR') or {
 		os.join_path(cache_home, 'torus-trooper-v3', hash[..12])
 	})
-	compiler_dir := os.join_path(toolchain, 'v')
 	headers := os.join_path(toolchain, 'Vulkan-Headers')
 	module_hash := capture(['git', 'hash-object', os.join_path(root, 'v.mod')])!
 	modules := os.join_path(toolchain, 'modules-' + module_hash)
@@ -84,15 +97,7 @@ fn build(root string) ! {
 	clone_pinned('https://github.com/KhronosGroup/Vulkan-Headers.git', pins['headers'] or {
 		return error('Missing Linux Vulkan-Headers pin')
 	}, headers)!
-	clone_pinned('https://github.com/vlang/v.git', pins['v'], compiler_dir)!
-	clone_pinned('https://github.com/vlang/vc.git', pins['vc'], os.join_path(compiler_dir, 'vc'))!
-	clone_pinned('https://github.com/vlang/tccbin.git', pins['tcc'] or {
-		return error('Missing Linux TCC pin')
-	}, os.join_path(compiler_dir, 'thirdparty', 'tcc'))!
-	compiler := os.join_path(compiler_dir, 'v')
-	if !os.is_executable(compiler) {
-		run(['make', '-C', compiler_dir, 'local=1'])!
-	}
+	compiler := if use_tested_v { tested_compiler(toolchain, pins)! } else { @VEXE }
 	for name, url in repositories {
 		tag := pins['module_' + name] or { return error('Missing module pin: ${name}') }
 		destination := os.join_path(modules, 'antono2', name)
@@ -105,21 +110,26 @@ fn build(root string) ! {
 	os.chdir(root)!
 	run([compiler, 'run', 'scripts/check_installed_deps.vsh'])!
 	run([compiler, '-cc', 'gcc', '-o', project_name, '.'])!
-	println('Built ${os.join_path(root, project_name)} with pinned V3 and Vulkan headers.')
+	println('Built ${os.join_path(root, project_name)} with ${capture([compiler, 'version'])!}.')
 	println('Run silently with: ./torus_trooper --no-sound --volume 0')
 }
 
 fn main() {
-	if os.args[1..] in [['--help'], ['-h']] {
-		println('Usage: v run scripts/build_linux_v3.vsh')
+	args := os.args[1..]
+	usage := 'Usage: v run scripts/build_linux_v3.vsh [--tested-v]'
+	if args in [['--help'], ['-h']] {
+		println(usage)
 		return
 	}
-	if os.args.len != 1 {
-		eprintln('Usage: v run scripts/build_linux_v3.vsh')
+	if args.len > 0 && args != ['--tested-v'] {
+		eprintln(usage)
 		exit(2)
 	}
-	build(os.dir(@DIR)) or {
+	build(os.dir(@DIR), args.len == 1) or {
 		eprintln(err)
+		if args.len == 0 {
+			eprintln('If V is incompatible, update it with v up or run sh scripts/build_linux_v3.sh --tested-v.')
+		}
 		exit(1)
 	}
 }

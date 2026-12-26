@@ -189,7 +189,7 @@ jobs:
         run: v run scripts/package_consumer_ci.vsh hidden-runtime torus-trooper-${{ steps.compat.outputs.project_version }}-linux-x86_64.tar.gz
       - name: Probe package on Ubuntu 26.04 without installing GLFW
         run: v run scripts/package_consumer_ci.vsh ubuntu26 torus-trooper-${{ steps.compat.outputs.project_version }}-linux-x86_64.tar.gz
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: torus-trooper-linux-x86_64
           path: torus-trooper-${{ steps.compat.outputs.project_version }}-linux-x86_64.tar.gz
@@ -306,7 +306,7 @@ jobs:
         run: v run scripts/windows_ci.vsh pipeline-cache
       - name: Package and probe Windows candidate
         run: v run scripts/windows_ci.vsh package torus-trooper-${{ steps.compat.outputs.project_version }}-windows-x86_64.zip
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: torus-trooper-windows-x86_64
           path: torus-trooper-${{ steps.compat.outputs.project_version }}-windows-x86_64.zip
@@ -367,7 +367,7 @@ jobs:
         run: v run scripts/package_consumer_ci.vsh linux
       - name: Preserve consumer logs
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: consumer-${{ matrix.platform }}
           path: package-smoke-logs

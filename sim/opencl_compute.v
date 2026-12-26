@@ -596,6 +596,8 @@ kernel void step_enemies(global EnemyMotion *items) {
 		}
 	}
 
+	// Dispatch counts come from array lengths or checked nonnegative int counts.
+	// u64 preserves their full range. The binding converts it to the native size type.
 	fn run_motion_kernel[T](context &cl.OwnedContext, queue &cl.OwnedCommandQueue,
 		kernel &cl.OwnedKernel, buffer &cl.ScratchBuffer[T], mut items []T) !&cl.ScratchBuffer[T] {
 		if items.len == 0 {
@@ -612,7 +614,7 @@ kernel void step_enemies(global EnemyMotion *items) {
 		}
 		active_buffer.buffer()!.write(queue, 0, items)!
 		kernel.set_buffer_arg(0, active_buffer.buffer()!.handle)!
-		kernel.enqueue_1d(queue, usize(items.len), 0)!
+		kernel.enqueue_1d(queue, u64(items.len), 0)!
 		active_buffer.buffer()!.read(queue, 0, mut items)!
 		keep = true
 		return active_buffer
@@ -629,7 +631,7 @@ kernel void step_enemies(global EnemyMotion *items) {
 			compute.scan_kernel.set_buffer_arg(0, scan_input)!
 			compute.scan_kernel.set_buffer_arg(1, scan_output)!
 			compute.scan_kernel.set_arg(2, &scan_offset)!
-			compute.scan_kernel.enqueue_1d(&compute.queue, usize(count), 0)!
+			compute.scan_kernel.enqueue_1d(&compute.queue, u64(count), 0)!
 			scan_input, scan_output = scan_output, scan_input
 			offset *= 2
 		}
@@ -651,7 +653,7 @@ kernel void step_enemies(global EnemyMotion *items) {
 		compute.active_flags_a = ensure_buffer_capacity(&compute.context, compute.active_flags_a, count)!
 		mark_kernel.set_buffer_arg(0, slots)!
 		mark_kernel.set_buffer_arg(1, compute.active_flags_a.buffer()!.handle)!
-		mark_kernel.enqueue_1d(&compute.queue, usize(count), 0)!
+		mark_kernel.enqueue_1d(&compute.queue, u64(count), 0)!
 		return compute.scan_flags(count)
 	}
 
@@ -682,9 +684,9 @@ kernel void step_enemies(global EnemyMotion *items) {
 		compute.particle_scatter_kernel.set_buffer_arg(1, scan)!
 		compute.particle_scatter_kernel.set_buffer_arg(2, compute.particle_buffer.buffer()!.handle)!
 		compute.particle_scatter_kernel.set_buffer_arg(3, compute.particle_indices.buffer()!.handle)!
-		compute.particle_scatter_kernel.enqueue_1d(&compute.queue, usize(slots.len), 0)!
+		compute.particle_scatter_kernel.enqueue_1d(&compute.queue, u64(slots.len), 0)!
 		compute.particle_kernel.set_buffer_arg(0, compute.particle_buffer.buffer()!.handle)!
-		compute.particle_kernel.enqueue_1d(&compute.queue, usize(active_count), 0)!
+		compute.particle_kernel.enqueue_1d(&compute.queue, u64(active_count), 0)!
 		mut packed := []OpenCLParticleMotion{len: active_count}
 		mut source_indices := []i32{len: active_count}
 		compute.particle_buffer.buffer()!.read(&compute.queue, 0, mut packed)!
@@ -762,9 +764,9 @@ kernel void step_enemies(global EnemyMotion *items) {
 		compute.bullet_scatter_kernel.set_buffer_arg(1, scan)!
 		compute.bullet_scatter_kernel.set_buffer_arg(2, compute.bullet_buffer.buffer()!.handle)!
 		compute.bullet_scatter_kernel.set_buffer_arg(3, compute.bullet_indices.buffer()!.handle)!
-		compute.bullet_scatter_kernel.enqueue_1d(&compute.queue, usize(slots.len), 0)!
+		compute.bullet_scatter_kernel.enqueue_1d(&compute.queue, u64(slots.len), 0)!
 		compute.bullet_kernel.set_buffer_arg(0, compute.bullet_buffer.buffer()!.handle)!
-		compute.bullet_kernel.enqueue_1d(&compute.queue, usize(active_count), 0)!
+		compute.bullet_kernel.enqueue_1d(&compute.queue, u64(active_count), 0)!
 		mut packed := []OpenCLBulletMotion{len: active_count}
 		mut source_indices := []i32{len: active_count}
 		compute.bullet_buffer.buffer()!.read(&compute.queue, 0, mut packed)!
@@ -846,9 +848,9 @@ kernel void step_enemies(global EnemyMotion *items) {
 		compute.shot_scatter_kernel.set_buffer_arg(1, scan)!
 		compute.shot_scatter_kernel.set_buffer_arg(2, compute.shot_buffer.buffer()!.handle)!
 		compute.shot_scatter_kernel.set_buffer_arg(3, compute.shot_indices.buffer()!.handle)!
-		compute.shot_scatter_kernel.enqueue_1d(&compute.queue, usize(slots.len), 0)!
+		compute.shot_scatter_kernel.enqueue_1d(&compute.queue, u64(slots.len), 0)!
 		compute.shot_kernel.set_buffer_arg(0, compute.shot_buffer.buffer()!.handle)!
-		compute.shot_kernel.enqueue_1d(&compute.queue, usize(active_count), 0)!
+		compute.shot_kernel.enqueue_1d(&compute.queue, u64(active_count), 0)!
 		mut packed := []OpenCLShotMotion{len: active_count}
 		mut source_indices := []i32{len: active_count}
 		compute.shot_buffer.buffer()!.read(&compute.queue, 0, mut packed)!
@@ -922,9 +924,9 @@ kernel void step_enemies(global EnemyMotion *items) {
 		compute.enemy_scatter_kernel.set_buffer_arg(1, scan)!
 		compute.enemy_scatter_kernel.set_buffer_arg(2, compute.enemy_buffer.buffer()!.handle)!
 		compute.enemy_scatter_kernel.set_buffer_arg(3, compute.enemy_indices.buffer()!.handle)!
-		compute.enemy_scatter_kernel.enqueue_1d(&compute.queue, usize(slots.len), 0)!
+		compute.enemy_scatter_kernel.enqueue_1d(&compute.queue, u64(slots.len), 0)!
 		compute.enemy_kernel.set_buffer_arg(0, compute.enemy_buffer.buffer()!.handle)!
-		compute.enemy_kernel.enqueue_1d(&compute.queue, usize(active_count), 0)!
+		compute.enemy_kernel.enqueue_1d(&compute.queue, u64(active_count), 0)!
 		mut packed := []OpenCLEnemyMotion{len: active_count}
 		mut source_indices := []i32{len: active_count}
 		compute.enemy_buffer.buffer()!.read(&compute.queue, 0, mut packed)!
@@ -980,7 +982,7 @@ kernel void step_enemies(global EnemyMotion *items) {
 		slots.buffer()!.write(&compute.queue, 0, points)!
 		compute.collision_point_mark_kernel.set_buffer_arg(0, slots.buffer()!.handle)!
 		compute.collision_point_mark_kernel.set_buffer_arg(1, compute.active_flags_a.buffer()!.handle)!
-		compute.collision_point_mark_kernel.enqueue_1d(&compute.queue, usize(points.len), 0)!
+		compute.collision_point_mark_kernel.enqueue_1d(&compute.queue, u64(points.len), 0)!
 		scan, active_count := compute.scan_flags(points.len)!
 		if active_count == 0 {
 			return 0, unsafe { active_points }
@@ -996,7 +998,7 @@ kernel void step_enemies(global EnemyMotion *items) {
 		compute.collision_point_scatter_kernel.set_buffer_arg(0, slots.buffer()!.handle)!
 		compute.collision_point_scatter_kernel.set_buffer_arg(1, scan)!
 		compute.collision_point_scatter_kernel.set_buffer_arg(2, allocated_points.buffer()!.handle)!
-		compute.collision_point_scatter_kernel.enqueue_1d(&compute.queue, usize(points.len), 0)!
+		compute.collision_point_scatter_kernel.enqueue_1d(&compute.queue, u64(points.len), 0)!
 		keep = true
 		return active_count, allocated_points
 	}
@@ -1036,7 +1038,7 @@ kernel void step_enemies(global EnemyMotion *items) {
 		compute.collision_mark_kernel.set_arg(3, &depth_limit)!
 		compute.collision_mark_kernel.set_arg(4, &angle_limit)!
 		compute.collision_mark_kernel.set_buffer_arg(5, compute.active_flags_a.buffer()!.handle)!
-		compute.collision_mark_kernel.enqueue_1d(&compute.queue, usize(pair_count), 0)!
+		compute.collision_mark_kernel.enqueue_1d(&compute.queue, u64(pair_count), 0)!
 		scan, candidate_count := compute.scan_flags(pair_count)!
 		if candidate_count == 0 {
 			return CollisionCandidateBatch{
@@ -1052,7 +1054,7 @@ kernel void step_enemies(global EnemyMotion *items) {
 		compute.collision_scatter_kernel.set_arg(4, &angle_limit)!
 		compute.collision_scatter_kernel.set_buffer_arg(5, scan)!
 		compute.collision_scatter_kernel.set_buffer_arg(6, compute.collision_candidate_buffer.buffer()!.handle)!
-		compute.collision_scatter_kernel.enqueue_1d(&compute.queue, usize(pair_count), 0)!
+		compute.collision_scatter_kernel.enqueue_1d(&compute.queue, u64(pair_count), 0)!
 		mut packed_candidates := []OpenCLShotCollisionCandidate{len: candidate_count}
 		compute.collision_candidate_buffer.buffer()!.read(&compute.queue, 0, mut packed_candidates)!
 		mut candidates := []ShotCollisionCandidate{cap: candidate_count}

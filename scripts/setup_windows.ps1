@@ -1,4 +1,4 @@
-# Prepares the tested Windows V3/MinGW toolchain in an isolated cache and builds the game.
+# Prepares the Windows native dependencies and builds Torus Trooper with V.
 [CmdletBinding()]
 param(
     [string]$CacheDirectory = '',
@@ -6,7 +6,8 @@ param(
     [string]$OutputPath = 'torus_trooper.exe',
     [switch]$Check,
     [switch]$PrepareOnly,
-    [switch]$Verify
+    [switch]$Verify,
+    [switch]$TestedV
 )
 $ErrorActionPreference = 'Stop'
 if (-not [Environment]::Is64BitProcess) { throw 'Use 64-bit PowerShell.' }
@@ -48,8 +49,12 @@ if ($Verify) {
         throw 'Verification requires glslangValidator (or glslang) and spirv-val from the Vulkan SDK shader tools.'
     }
 }
+$InstalledV = Get-Command v.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+$UseTestedV = $TestedV -or -not $InstalledV
 if ($Check) {
-    Write-Host "Build prerequisites found. Setup will prepare pinned V3, MinGW Clang, Ninja, GLFW and V modules."
+    Write-Host 'Build prerequisites found. Setup will prepare MinGW Clang, Ninja, GLFW and V modules.'
+    if ($UseTestedV) { Write-Host 'Setup will use the cached tested V compiler.' }
+    else { Write-Host "Setup will use V from PATH ($($InstalledV.Source))." }
     Write-Host 'A Vulkan-capable graphics driver is required to run the graphical game.'
     return
 }
@@ -63,26 +68,42 @@ Get-WindowsSetupArchive $Pins.clang_url $Pins.clang_sha256 (Join-Path $CacheDire
 Get-WindowsSetupArchive $Pins.ninja_url $Pins.ninja_sha256 (Join-Path $CacheDirectory 'ninja.zip') (Join-Path $CacheDirectory 'ninja') 'ninja.exe'
 $ClangBin = Join-Path $CacheDirectory "clang\$($Pins.clang_directory)\bin"
 $env:Path = "$ClangBin;$(Join-Path $CacheDirectory 'ninja');$(Join-Path $SdkDirectory 'Bin');$env:Path"
-$VDirectory = Join-Path $CacheDirectory 'v'
-Get-WindowsSetupCheckout 'https://github.com/vlang/v.git' $Pins.v $VDirectory
-Get-WindowsSetupCheckout 'https://github.com/vlang/vc.git' $Pins.vc (Join-Path $VDirectory 'vc')
-$VExecutable = Join-Path $VDirectory 'v.exe'
-if (-not (Test-Path -LiteralPath $VExecutable)) {
-    $SavedCFlags = $env:CFLAGS
-    Push-Location $VDirectory
-    try {
-        $env:CFLAGS = '-Wno-incompatible-pointer-types -Wno-incompatible-function-pointer-types'
-        Invoke-WindowsSetupCommand (Join-Path $VDirectory 'makev.bat') @('-clang', '--local')
-    } finally {
-        $env:CFLAGS = $SavedCFlags
-        Pop-Location
+$env:V_C_ERROR_BUG_REPORT_DISABLED = '1'
+if ($UseTestedV) {
+    $VDirectory = Join-Path $CacheDirectory 'v'
+    Get-WindowsSetupCheckout 'https://github.com/vlang/v.git' $Pins.v $VDirectory
+    Get-WindowsSetupCheckout 'https://github.com/vlang/vc.git' $Pins.vc (Join-Path $VDirectory 'vc')
+    $VExecutable = Join-Path $VDirectory 'v.exe'
+    if (-not (Test-Path -LiteralPath $VExecutable)) {
+        $SavedCFlags = $env:CFLAGS
+        $SavedVExe = $env:VEXE
+        Push-Location $VDirectory
+        try {
+            $env:CFLAGS = '-Wno-incompatible-pointer-types -Wno-incompatible-function-pointer-types'
+            $env:VEXE = $null
+            Invoke-WindowsSetupCommand (Join-Path $VDirectory 'makev.bat') @('-clang', '--local')
+        } finally {
+            $env:CFLAGS = $SavedCFlags
+            $env:VEXE = $SavedVExe
+            Pop-Location
+        }
     }
+} else {
+    $VExecutable = $InstalledV.Source
 }
-$env:Path = "$VDirectory;$env:Path"
+$env:Path = "$(Split-Path -Parent $VExecutable);$env:Path"
+Write-Host "Using V compiler: $VExecutable"
 $Options = @('run', (Join-Path $PSScriptRoot 'setup_windows_native.vsh'), '--cache', $CacheDirectory, '--sdk', $SdkDirectory, '--output', $OutputPath)
 if ($PrepareOnly) { $Options += '--prepare-only' }
 if ($Verify) { $Options += '--verify' }
-Invoke-WindowsSetupCommand $VExecutable $Options
+try {
+    Invoke-WindowsSetupCommand $VExecutable $Options
+} catch {
+    if (-not $UseTestedV) {
+        Write-Host 'If V is incompatible, update it with v up or rerun setup_windows.ps1 -TestedV.'
+    }
+    throw
+}
 $env:VULKAN_SDK = Join-Path $CacheDirectory 'sdk'
 $env:GLFW_INCLUDE = Join-Path $CacheDirectory 'glfw-install\include'
 $env:GLFW_LIB = Join-Path $CacheDirectory 'glfw-install\lib'

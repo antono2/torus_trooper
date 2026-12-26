@@ -4,13 +4,13 @@ set -eu
 
 project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 case "${1:-}" in
-    -h|--help) echo "Usage: $0"; exit 0 ;;
+    -h|--help) echo "Usage: $0 [--tested-v]"; exit 0 ;;
 esac
-if [ "$#" -ne 0 ]; then
-    echo "Usage: $0" >&2
+if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != --tested-v ]; }; then
+    echo "Usage: $0 [--tested-v]" >&2
     exit 2
 fi
-if command -v v >/dev/null 2>&1; then
+if [ "$#" -eq 0 ] && command -v v >/dev/null 2>&1; then
     exec v run "$project_dir/scripts/build_linux_v3.vsh"
 fi
 
@@ -40,4 +40,4 @@ if [ ! -x "$bootstrap/v" ]; then
     find "$stage" -depth -delete
     trap - EXIT HUP INT TERM
 fi
-exec "$bootstrap/v" run "$project_dir/scripts/build_linux_v3.vsh"
+exec "$bootstrap/v" run "$project_dir/scripts/build_linux_v3.vsh" --tested-v

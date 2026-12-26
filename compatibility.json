@@ -1,6 +1,6 @@
 {
-  "v": "c0449e86064168aabb4c6c4505c5b5b5ad4fdbc1",
-  "vc": "2cbaf6bc2367937cd5f0b4ef923d1ef9aad613b3",
+  "v": "c5ebb0e4edb70f251f2199af7bf9d32aa85d756f",
+  "vc": "27d6a10ef53c87e989bec542bfd0d2049ea29a79",
   "headers": "6802bb4733b63ed5efd3adb308a6c885ef180ea1",
   "volk": "58689c063427f5bad4f133625049b1a3c5dd8287",
   "glfw": "3.4",
@@ -10,8 +10,8 @@
   "ninja_url": "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip",
   "ninja_sha256": "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65",
   "schema_version": 1,
-  "linux_vc": "8af812feb76c678abd86a8e682fd9ab2790e519c",
-  "linux_tcc": "d6e7ac1b1bcc98aed734a6ecbfa8509f24606c74",
+  "linux_vc": "27d6a10ef53c87e989bec542bfd0d2049ea29a79",
+  "linux_tcc": "60d606e37e6afe1ac5801fd88c55036a56b7caae",
   "ci_sdk": "1.4.309.0",
   "ci_runtime": "v1.2",
   "modules": {

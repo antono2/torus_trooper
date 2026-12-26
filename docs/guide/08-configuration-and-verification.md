@@ -71,28 +71,20 @@ assume a checkout at the repository root and the
 
 ### Linux
 
-[`build_linux_v3.vsh`](../../scripts/build_linux_v3.vsh) prepares the tested V3
-compiler, V modules and Vulkan headers. The shell wrapper also prepares a
-bootstrap compiler on systems without V. Later runs reuse the cached tools.
-With a window or virtual display available:
+The setup uses V from PATH and caches the V modules and Vulkan headers for the
+game build. Run `sh scripts/build_linux_v3.sh --tested-v` if your V cannot build
+the game. For direct tests, install the project modules with `v install` and use
+the native prerequisites listed in the technical reference.
 
 ```sh
-# Prepare the compiler, modules and headers.
-sh scripts/build_linux_v3.sh
-tt_manifest_hash=$(sha256sum compatibility.json | cut -c1-12)
-tt_toolchain=${TT_V3_TOOLCHAIN_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/torus-trooper-v3/$tt_manifest_hash}
-export VULKAN_SDK="$tt_toolchain/Vulkan-Headers"
-export VMODULES="$tt_toolchain/modules-$(git hash-object v.mod)"
-export V_MACOS_V3_NO_FALLBACK=1
-
 # After an edit: focused test, build, fixed run, visual review.
-"$tt_toolchain/v/v" -cc gcc test sim/pattern_test.v
+v -cc gcc test sim/pattern_test.v
 sh scripts/build_linux_v3.sh
 ./torus_trooper --headless --ticks 600 --no-sound --volume 0
 ./torus_trooper --no-sound --volume 0 --debug-view=boundaries,slices,enemies
 
 # Before publication: the broader Linux gate.
-PATH="$tt_toolchain/v:$PATH" v run scripts/check.vsh
+v run scripts/check.vsh
 ```
 
 The graphical command opens the game for a human check. The last command

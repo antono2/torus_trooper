@@ -68,6 +68,13 @@ fn linux_setup(environment map[string]string) ! {
 	env['TT_V3_TOOLCHAIN_DIR'] = os.join_path(temporary, 'Linux toolchain with spaces')
 	// Exercise the public entry point on PATH with no installed V compiler.
 	launch('/bin/sh', ['scripts/build_linux_v3.sh'], env)!
+	// The stock compiler built by CI should work without provisioning another V.
+	env['PATH'] = os.dir(@VEXE) + ':' + env['PATH']
+	env['TT_V3_TOOLCHAIN_DIR'] = os.join_path(temporary, 'Linux PATH setup with spaces')
+	launch('/bin/sh', ['scripts/build_linux_v3.sh'], env)!
+	if os.exists(os.join_path(env['TT_V3_TOOLCHAIN_DIR'], 'v')) {
+		return error('The PATH setup unexpectedly provisioned a compiler.')
+	}
 }
 
 fn startup(environment map[string]string) ! {

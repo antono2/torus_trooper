@@ -51,8 +51,13 @@ jobs:
           $Cache = Join-Path $env:RUNNER_TEMP 'Torus toolchain with spaces'
           ./scripts/setup_windows.ps1 -Check -CacheDirectory $Cache
           if (Test-Path $Cache) { throw 'Read-only check created a toolchain cache' }
-          ./scripts/setup_windows.ps1 -CacheDirectory $Cache
+          ./scripts/setup_windows.ps1 -CacheDirectory $Cache -TestedV
+          $ExpectedV = Join-Path $Cache 'v\v.exe'
+          if ((Get-Command v.exe -CommandType Application | Select-Object -First 1).Source -ne $ExpectedV) {
+            throw 'The tested compiler is missing from PATH'
+          }
           ./scripts/setup_windows.ps1 -CacheDirectory $Cache -PrepareOnly
+          ./scripts/setup_windows.ps1 -CacheDirectory $Cache
           foreach ($Arguments in @(@('--headless', '--ticks', '600', '--no-sound', '--volume', '0'), @('--probe', '--no-sound', '--volume', '0'))) {
             $GameProcess = Start-Process -FilePath (Join-Path $PWD 'torus_trooper.exe') -ArgumentList $Arguments -WorkingDirectory $PWD -WindowStyle Hidden -PassThru
             $null = $GameProcess.Handle

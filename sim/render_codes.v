@@ -1,3 +1,4 @@
+// Defines packed render-instance codes shared by simulation and shaders.
 module sim
 
 // RenderInstance.kind is a packed wire format, not a gameplay tuning value.

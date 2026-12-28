@@ -1,3 +1,4 @@
+// Defines the 5-by-7 glyph codes and bitmaps shared with the HUD shader.
 module font5x7
 
 // Stable glyph codes shared with shaders/hud.vert. Each of the seven bytes

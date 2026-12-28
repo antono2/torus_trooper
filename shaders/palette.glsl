@@ -1,3 +1,4 @@
+// Shares the rendering palette across shaders.
 #ifndef TT_PALETTE_GLSL
 #define TT_PALETTE_GLSL
 

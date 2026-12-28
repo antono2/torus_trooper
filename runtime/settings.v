@@ -1,3 +1,4 @@
+// Defines desktop runtime settings, defaults and accepted ranges.
 module runtime
 
 // Distances count course slices (panels count rows). Zero hides that layer.

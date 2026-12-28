@@ -1,3 +1,4 @@
+// Defines the simulation object-family codes packed into render instances.
 #ifndef TT_RENDER_CODES_GLSL
 #define TT_RENDER_CODES_GLSL
 

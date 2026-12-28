@@ -1,3 +1,4 @@
+// Advances stage progression when simulation rank crosses its thresholds.
 module sim
 
 // StageProgression owns the rank gate for stage advancement.

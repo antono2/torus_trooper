@@ -168,7 +168,7 @@ prefers an available GPU with a source compiler, then another capable device.
 
 ## Developer performance measurements
 
-See [binding update measurements](binding-update-measurements.md) for reproducible
+See [binding update measurements](validation/binding-update-measurements-2026-10-14.md) for reproducible
 compute benchmarks and the cache decisions. Set `TT_GPU_PROFILE=1` for optional
 renderer startup timing, GPU timestamps and capture labels. Profiling reports
 completed samples on clean exit and is disabled by default.

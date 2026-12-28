@@ -1,3 +1,4 @@
+// Sends a native close request to the X11 window used by benchmark runs.
 #ifndef TT_BENCHMARK_CLOSE_WINDOW_H
 #define TT_BENCHMARK_CLOSE_WINDOW_H
 

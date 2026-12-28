@@ -1,3 +1,4 @@
+// Encodes and decodes the stable replay input mask used by the simulation.
 module sim
 
 // Replay bytes and the platform input mask share these six logical actions.

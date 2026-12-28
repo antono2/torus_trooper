@@ -1,3 +1,4 @@
+// Defines fixed-step gameplay tuning and replay-compatible timing.
 module sim
 
 // Simulation timing. Durations ending in _ticks use the fixed 60 Hz simulation.

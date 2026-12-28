@@ -1,3 +1,4 @@
+// Maps stable simulation colour indices to normalized RGB values.
 module sim
 
 // RGB components are normalized to 0..1; alpha and lighting are applied by the

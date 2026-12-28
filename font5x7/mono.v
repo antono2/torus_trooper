@@ -1,3 +1,4 @@
+// Provides the alternate padded 6-by-8 cell layout for the 5-by-7 glyphs.
 module font5x7
 
 // The original 5×7 glyphs already have a fixed width. This separate variant

@@ -10,9 +10,9 @@ compatible.
 
 ## Encode game actions, not devices
 
-[`Replay`](../../sim/replay.v#L12) contains `grade`, `starting_level`,
-`random_seed`, `inputs`, `player_shot_distance` and `god_mode`. [`encode_input`](../../sim/replay.v#L22) assigns bits
-to the six fields of `InputState`; [`decode_input`](../../sim/replay.v#L45)
+[`Replay`](../../sim/replay.v#L13) contains `grade`, `starting_level`,
+`random_seed`, `inputs`, `player_shot_distance` and `god_mode`. [`encode_input`](../../sim/replay.v#L23) assigns bits
+to the six fields of `InputState`; [`decode_input`](../../sim/replay.v#L46)
 reverses that mapping. A keyboard, controller or
 rebound key therefore produces the same replay byte when it means the same
 game action. The format records a tick's actions, not when a key event arrived

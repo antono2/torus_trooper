@@ -8,7 +8,7 @@ should be generated, authored or interpreted at runtime.
 ## Separate constants from transitions
 
 [`rules_for_grade`](../../sim/rules.v#L24) maps Normal, Hard and Extreme to
-ship and stage constants. [`StageProgression`](../../sim/stage.v#L6) is a small
+ship and stage constants. [`StageProgression`](../../sim/stage.v#L7) is a small
 state machine for rank, boss arrival and zone completion. Keeping these
 apart lets tests ask
 whether a grade has the correct constants and whether the transition rules work

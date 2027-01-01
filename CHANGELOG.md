@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24.0
+
+- Reuse Vulkan pipelines across launches with a per-user cache. Set
+  `TT_PIPELINE_CACHE_FILE` to an empty value to disable disk caching.
+- Recover from missed X11 window mapping notifications at startup on Linux.
+- Launch the Linux game directly from the packaged executable. OpenCL remains
+  optional, with a CPU fallback when it is unavailable.
+
 ## 0.23.1
 
 - Launch Windows packages from shortcuts or unrelated working directories while
